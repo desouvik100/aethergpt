@@ -25,7 +25,10 @@ router.post("/register", async(req, res) => {
     try{
         const {name, email, password} = req.body;
 
-        if(!name.trim() || !email.trim() || !password.trim()){
+        if(typeof name !== "string" || 
+            typeof email !== "string" || 
+            typeof password !== "string" || 
+            !name.trim() || !email.trim() || !password.trim()){
             return res.status(400).json({
                 success: false,
                 message: "Name, email and password are required"
@@ -35,7 +38,7 @@ router.post("/register", async(req, res) => {
         if (password.length < 8) {
             return res.status(400).json({
                 success: false,
-                message: "Atleast 8 characters password required"
+                message: "Password must contain at least 8 characters"
             });
         }
 
@@ -77,9 +80,16 @@ router.post("/register", async(req, res) => {
     catch(error){
         console.error("Registration error:", error);
 
-        return res.status(500).json({
-        success: false,
-        message: "Registration failed"
+        if (error.code === 11000) {
+            return res.status(409).json({
+            success: false,
+            message: "Registration failed"
+        });
+        }
+
+        return res.status(409).json({
+            success: false,
+            message: "Registration failed"
         });
     }
 })
@@ -88,25 +98,28 @@ router.post("/login", async(req, res) => {
     try{
         const {email, password} = req.body;
 
-        if (!email.trim() || !password.trim()) {
+        if (typeof email !== "string" ||
+            typeof password !== "string" || 
+            !email.trim() || 
+            !password.trim()) {
             return res.status(400).json({
                 success: false,
                 message: "Email and password are required"
             });
         }
 
-        const user = await User.fineOne({
+        const user = await User.findOne({
             email: email.trim().toLowerCase()
         }).select("+password");
 
         if (!user || !user.password) {
             return res.status(401).json({
-                sucess: false,
+                success: false,
                 message: "Invalid email or password"
             });
         }
 
-        const isMatch = await bcrypt.compare(password, user.passord);
+        const isMatch = await bcrypt.compare(password, user.password);
 
         if (!isMatch) {
             return res.status(401).json({
@@ -116,6 +129,12 @@ router.post("/login", async(req, res) => {
         }
 
         const token = generateToken(user._id);
+
+        console.log("NODE_ENV:", process.env.NODE_ENV);
+        console.log("Cookie options:", cookieOptions);
+
+        // Set authentication cookie
+        res.cookie("token", token, cookieOptions);
 
         return res.status(200).json({
             success: true,
@@ -153,7 +172,7 @@ router.get("/me", async(req, res) => {
 
         const user = await User.findById(decoded.userId);
 
-        if (!userId) {
+        if (!user) {
             return res.status(401).json({
             success: false,
             message: "User not found"
@@ -190,6 +209,46 @@ router.post("/logout", (req, res) => {
         success: true,
         message: "Logged out successfully"
     });
+})
+
+router.delete("/delete-account", async(req, res) => {
+    try{
+        const token = req.cookies.token;
+
+        if (!token) {
+            return res.status(401).json({
+                success: false,
+                message: "Not Authenticated"
+            })
+        }
+
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+        const user = await User.findByIdAndDelete(decoded.userId);
+
+        if (!user) {
+        return res.status(404).json({
+            success: false,
+            message: "User not found"
+        });
+        }
+        res.clearCookie("token", cookieOptions);
+
+        return res.status(200).json({
+            success: true,
+            message: "Account deleted successfully"
+        })
+
+    }
+
+    catch(error){
+        console.error("Delete account error:", error);
+
+        return res.status(401).json({
+        success: false,
+        message: "Invalid or expired session"
+        });
+    }
 })
 
 export default router;
