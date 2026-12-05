@@ -21,6 +21,7 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 function Chat() {
 
   const {user, logout} = useAuth();
+  const navigate = useNavigate();
 
   const [message, setMessage] = useState("");
   const [chats, setChats] = useState([]);
@@ -292,6 +293,8 @@ function Chat() {
               <small style={{ color: "white", paddingLeft: "30px" }}>Personal Account</small>
             </div>
           </div>
+
+          {logoutError && <div className="auth-error">{logoutError}</div>}
 
           <button 
             className="logout-btn"

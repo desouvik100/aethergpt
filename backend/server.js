@@ -15,7 +15,7 @@ app.use(express.json());
 app.use(cors({
       origin: [
         "http://localhost:5173",
-        process.env.FRONTEND_URL
+        process.env.FRONTEND_URL?.trim().replace(/\/+$/, "")
       ].filter(Boolean),
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],

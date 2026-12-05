@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Navigate, replace, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 function Register() {
@@ -26,6 +26,7 @@ function Register() {
 
         if (password.length < 8) {
             setError("Password must contain atleast 8 characters");
+            return;
         }
 
         setLoading(true);
@@ -59,7 +60,7 @@ function Register() {
                 required/>
 
                 <label>Email</label>
-                <input type="text"
+                <input type="email"
                 value={email}
                 onChange={(e)=> setEmail(e.target.value)}
                 placeholder="Enter your email"
