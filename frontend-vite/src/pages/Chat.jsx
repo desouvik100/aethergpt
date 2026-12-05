@@ -32,6 +32,7 @@ function Chat() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const bottomRef = useRef(null);
+  const textareaRef = useRef(null);
 
   const handleLogOut = async() => {
     try {
@@ -81,6 +82,9 @@ function Chat() {
 
     const userMessage = message.trim();
     setMessage("");
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+    }
 
     let chatId = activeChat;
 
@@ -98,7 +102,6 @@ function Chat() {
       ]);
     }
 
-    // Add user message
     setChats((prev) =>
       prev.map((chat) =>
         chat.id === chatId
@@ -136,10 +139,8 @@ function Chat() {
         throw new Error(data.message || "Chat request failed");
       }
 
-      // Update chat with backend thread ID
       setActiveChat(data.threadId);
 
-      // Add assistant response
       setChats((prev) =>
         prev.map((chat) =>
           chat.id === chatId
@@ -209,10 +210,8 @@ function Chat() {
     }
   };
 
-  // Current selected chat
   const currentChat = chats.find((chat) => chat.id === activeChat);
 
-  // Automatic scrolling
   useEffect(() => {
     bottomRef.current?.scrollIntoView({
       behavior: "smooth"
@@ -222,18 +221,20 @@ function Chat() {
   const newChat = () => {
     setActiveChat(null);
     setMessage("");
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+    }
   };
 
   return (
     <div className="app-container">
-
-      {/* Sidebar */}
       {sidebarOpen && (
         <aside className="sidebar">
-
           <div className="sidebar-header">
             <div className="brand">
-              <Sparkles size={24} />
+              <div className="brand-badge">
+                <Sparkles size={16} />
+              </div>
               <span>Aether GPT</span>
             </div>
 
@@ -242,131 +243,120 @@ function Chat() {
               onClick={() => setSidebarOpen(false)}
               title="Close sidebar"
             >
-              <PanelLeftClose size={20} />
+              <PanelLeftClose size={18} />
             </button>
           </div>
 
           <button className="new-chat-btn" onClick={newChat}>
-            <Plus size={19} />
-            New Chat
+            <Plus size={17} />
+            <span>New Chat</span>
           </button>
 
-          <div className="history-heading">
-            Your Conversations
-          </div>
+          <div className="history-heading">Your Conversations</div>
 
           <div className="chat-history">
-            {chats.map((chat) => (
-              <div
-                key={chat.id}
-                className={`history-item ${
-                  activeChat === chat.id ? "active" : ""
-                }`}
-              >
-                <button
-                  className="history-chat-btn"
-                  onClick={() => setActiveChat(chat.id)}
-                  title={chat.title}
+            {chats.length === 0 ? (
+              <div className="chat-history-empty">No conversations yet</div>
+            ) : (
+              chats.map((chat) => (
+                <div
+                  key={chat.id}
+                  className={`history-item ${
+                    activeChat === chat.id ? "active" : ""
+                  }`}
                 >
-                  <MessageSquare size={17} />
-                  <span>{chat.title}</span>
-                </button>
+                  <button
+                    className="history-chat-btn"
+                    onClick={() => setActiveChat(chat.id)}
+                    title={chat.title}
+                  >
+                    <MessageSquare size={15} />
+                    <span>{chat.title}</span>
+                  </button>
 
-                <button
-                  className="delete-chat-btn"
-                  onClick={() => deleteChat(chat.id)}
-                  title="Delete conversation"
-                >
-                  <Trash2 size={16} />
-                </button>
+                  <button
+                    className="delete-chat-btn"
+                    onClick={() => deleteChat(chat.id)}
+                    title="Delete conversation"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="sidebar-bottom">
+            <div className="sidebar-footer">
+              <div className="sidebar-avatar">
+                {user?.name?.charAt(0).toUpperCase() || "U"}
               </div>
-            ))}
-          </div>
 
-          <div className="sidebar-footer">
-            <div className="sidebar-avatar">
-              {user?.name?.charAt(0).toUpperCase() || "U"}
+              <div className="user-info">
+                <strong>{user?.name || "Souvik"}</strong>
+              </div>
             </div>
 
-            <div className="user-info">
-              <strong>{user?.name || "User"}</strong>
-              <small style={{ color: "white", paddingLeft: "30px" }}>Personal Account</small>
-            </div>
+            {logoutError && <div className="auth-error">{logoutError}</div>}
+
+            <button
+              className="logout-btn"
+              onClick={handleLogOut}
+              disabled={logoutLoading}
+            >
+              <LogOut size={16} />
+              <span>{logoutLoading ? "Logging out..." : "Logout"}</span>
+            </button>
           </div>
-
-          {logoutError && <div className="auth-error">{logoutError}</div>}
-
-          <button 
-            className="logout-btn"
-            onClick={handleLogOut}
-            disabled={logoutLoading}
-          >
-            <LogOut size={18} />
-            {logoutLoading ? "Logging out" : "Logout"}
-          </button>
-
         </aside>
       )}
 
       <main className="main-content">
-
         <header className="topbar">
-
           {!sidebarOpen && (
             <button
               className="hamburger-btn"
               onClick={() => setSidebarOpen(true)}
               title="Open sidebar"
             >
-              <Menu size={22} />
+              <Menu size={20} />
             </button>
           )}
 
           <span className="model-name">
             Aether GPT <span>3.6</span>
           </span>
-
         </header>
 
-        {/* Chat Area */}
         <section className="chat-area">
-
           {!currentChat ? (
             <div className="welcome-screen">
               <div className="welcome-icon">
-                <Sparkles size={32} />
+                <Sparkles size={26} />
               </div>
 
               <h1>What can I help you with?</h1>
-              <p>
-                Ask anything. Explore ideas. Create something amazing.
-              </p>
+              <p>Ask anything. Explore ideas. Create something amazing.</p>
             </div>
           ) : (
             <div className="messages-container">
-
               {currentChat.messages.map((msg, index) => (
                 <Message
                   key={index}
                   role={msg.role}
                   content={msg.content}
+                  userName={user?.name}
                 />
               ))}
 
               {loading && activeChat === currentChat.id && (
                 <div className="message-row assistant">
                   <div className="message-avatar">
-                    <Sparkles size={18} />
+                    <Sparkles size={17} />
                   </div>
 
                   <div className="typing-indicator">
-                    <BeatLoader
-                      color="#54d4b0"
-                      size={8}
-                      margin={3}
-                    />
-                    <span></span>
-                    <span></span>
+                    <BeatLoader color="#a78bfa" size={7} margin={3} />
                   </div>
                 </div>
               )}
@@ -374,17 +364,19 @@ function Chat() {
               <div ref={bottomRef}></div>
             </div>
           )}
-
         </section>
 
         <div className="input-section">
-
           <div className="input-box">
-
             <textarea
+              ref={textareaRef}
               placeholder="What's the plan?"
               value={message}
-              onChange={(e) => setMessage(e.target.value)}
+              onChange={(e) => {
+                setMessage(e.target.value);
+                e.target.style.height = "auto";
+                e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`;
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
@@ -398,16 +390,15 @@ function Chat() {
               className="send-btn"
               onClick={sendMessage}
               disabled={!message.trim() || loading}
+              title="Send message"
             >
-              <Send size={22} />
+              <Send size={18} />
             </button>
-
           </div>
 
           <p className="disclaimer">
             Aether GPT can make mistakes. Verify important information.
           </p>
-
         </div>
       </main>
     </div>

@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate } from "react-router-dom";
+import "./App.css";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Chat from "./pages/Chat";
@@ -11,8 +12,10 @@ function App() {
 
   if (authLoading) {
     return (
-      <div>Application is running</div>
-    )
+      <div className="auth-loading-screen">
+        <div className="auth-loading-mark">Aether GPT</div>
+      </div>
+    );
   }
 
   return (
